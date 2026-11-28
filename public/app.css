@@ -2395,3 +2395,21 @@ body.booking-success-open{overflow:hidden}
 
 /* Keep the product editor's save controls in the scroll flow so they never cover variation fields. */
 .admin-workspace>.editor-panel .editor-actions{position:static}
+
+
+/* Service booking checkout: match the actual service card markup and keep its action readable. */
+.checkout-page main>.checkout-selection-panel:has(.service-checkout-card){padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.checkout-page main>.checkout-selection-panel .service-checkout-card{width:100%;max-width:340px;min-width:0;padding:17px;border:2px solid #211d19;border-radius:20px;background:#ffd4c1;box-shadow:5px 5px 0 #211d19;overflow-wrap:anywhere}
+.checkout-page main>.checkout-selection-panel .checkout-continue-link{display:inline-flex;width:auto;min-width:160px;max-width:100%;min-height:48px;margin-top:14px;padding:11px 16px;justify-content:center;text-align:center;line-height:1.25;white-space:normal;overflow-wrap:normal}
+.checkout-page .checkout-auth-actions{align-items:center}
+@media(max-width:900px){
+ .checkout-page main>.checkout-selection-panel:has(.service-checkout-card){padding:14px!important;border:1px solid #eadfce!important;border-radius:20px;background:#fff!important;box-shadow:0 8px 24px rgba(35,28,20,.05)!important}
+ .checkout-page main>.checkout-selection-panel .service-checkout-card{max-width:none}
+}
+@media(max-width:560px){
+ .checkout-page main>.checkout-selection-panel:has(.service-checkout-card){padding:14px!important;border-radius:18px}
+ .checkout-page main>.checkout-selection-panel .service-checkout-card{padding:14px;border-radius:17px;box-shadow:4px 4px 0 #211d19}
+ .checkout-page main>.checkout-selection-panel .checkout-continue-link{width:100%;max-width:320px;min-width:0;margin-top:12px}
+ .checkout-page .checkout-auth-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+ .checkout-page .checkout-auth-actions .btn{width:100%;min-width:0}
+}
