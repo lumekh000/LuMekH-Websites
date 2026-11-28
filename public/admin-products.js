@@ -27,7 +27,7 @@ function expandVariation(row, expanded){
 function addVariation(v={}){const list=$("#variation-list");
   const names=Object.keys(parseAttrs(v)).sort();
   const key=JSON.stringify(names);
-  let group=$(".variation-group",list).find(item=>item.dataset.group===key);
+  let group=$$(".variation-group",list).find(item=>item.dataset.group===key);
   if(!group){
     list.insertAdjacentHTML("beforeend",'<details class="variation-group" data-group="'+esc(key)+'"><summary class="btn compact">'+esc(names.join(" / ")||"Variations")+'</summary><div class="variation-group-options"></div></details>');
     group=list.lastElementChild;
