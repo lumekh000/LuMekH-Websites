@@ -2392,3 +2392,6 @@ body.booking-success-open{overflow:hidden}
 .checkout-auth-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .checkout-auth-actions .btn{min-height:48px;align-items:center;justify-content:center}
 @media(max-width:600px){.checkout-auth-gate{width:calc(100% - 24px);margin-bottom:32px}.checkout-auth-card{padding:24px 19px}.checkout-auth-actions{display:grid}.checkout-auth-actions .btn{width:100%}}
+
+/* Keep the product editor's save controls in the scroll flow so they never cover variation fields. */
+.admin-workspace>.editor-panel .editor-actions{position:static}
