@@ -32,7 +32,7 @@ function addVariation(v={}){const list=$("#variation-list");
     list.insertAdjacentHTML("beforeend",'<details class="variation-group" data-group="'+esc(key)+'"><summary class="btn compact">'+esc(names.join(" / ")||"Variations")+'</summary><div class="variation-group-options"></div></details>');
     group=list.lastElementChild;
   }
-  if(!v.id)group.open=true;
+  group.open=true;
   const options=$(".variation-group-options",group);
   options.insertAdjacentHTML("beforeend",rowMarkup(v));
   const row=options.lastElementChild;const toggle=$(".variation-toggle",row);toggle.onclick=()=>expandVariation(row,toggle.getAttribute("aria-expanded")!=="true");$$(".remove-variation").forEach(b=>b.onclick=()=>{const row=b.closest(".variation-row");removedVariantKeys.add(attrsKey(JSON.parse(row.dataset.attributes||"{}")));const group=row.closest(".variation-group");row.remove();if(group&&!$(".variation-row",group))group.remove();syncAttributeEditor()});$$(".v-image-url").forEach(input=>input.onchange=()=>{const image=$(".v-image-preview",input.closest(".variation-row"));image.src=input.value;image.hidden=!input.value})}
