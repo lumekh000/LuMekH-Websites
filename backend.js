@@ -1531,12 +1531,26 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
           const url=cleanText(typeof image==="string"?image:image.url,1000), alt=cleanText(typeof image==="string"?"":image.alt,180);
           if(url)await conn.execute("INSERT INTO product_images (product_id,image_url,alt_text,sort_order) VALUES (?,?,?,?)",[productId,url,alt,index]);
         }
-        await conn.execute("DELETE FROM product_variants WHERE product_id=?",[productId]);
-        if(productType==="variable")for(const v of variants){
-          const variantName=cleanText(v.name,160), variantSku=cleanText(v.sku,64)||null, attrs=typeof v.attributes==="object"&&v.attributes?v.attributes:{Options:cleanText(v.attributes,300)};
-          const variantPrice=v.price===""||v.price===null||v.price===undefined?null:Number(v.price), variantSale=v.salePrice===""||v.salePrice===null||v.salePrice===undefined?null:Number(v.salePrice), variantStock=v.stock===""||v.stock===null||v.stock===undefined?null:Number(v.stock), variantImage=cleanText(v.imageUrl,1000)||null;
-          if(!variantName||variantPrice===null||!Number.isFinite(variantPrice)||variantPrice<0||(variantSale!==null&&(!Number.isFinite(variantSale)||variantSale<0||variantSale>variantPrice))||((variantStock!==null)&&(!Number.isInteger(variantStock)||variantStock<0)))throw Object.assign(new Error("Check each variation name, regular and sale price, and stock."),{status:400});
-          await conn.execute("INSERT INTO product_variants (product_id,sku,name,attributes_json,price,sale_price,image_url,stock) VALUES (?,?,?,?,?,?,?,?)",[productId,variantSku,variantName,JSON.stringify(attrs),variantPrice,variantSale,variantImage,variantStock]);
+        if(productType==="variable"){
+          const [existingVariants]=await conn.execute("SELECT id FROM product_variants WHERE product_id=? AND active=1 FOR UPDATE",[productId]);
+          const existingIds=new Set(existingVariants.map(row=>String(row.id))),retainedIds=new Set();
+          for(const v of variants){
+            const variantName=cleanText(v.name,160),variantSku=cleanText(v.sku,64)||null,attrs=typeof v.attributes==="object"&&v.attributes?v.attributes:{Options:cleanText(v.attributes,300)};
+            const variantPrice=v.price===""||v.price===null||v.price===undefined?null:Number(v.price),variantSale=v.salePrice===""||v.salePrice===null||v.salePrice===undefined?null:Number(v.salePrice),variantStock=v.stock===""||v.stock===null||v.stock===undefined?null:Number(v.stock),variantImage=cleanText(v.imageUrl,1000)||null;
+            const variantId=v.id===""||v.id===null||v.id===undefined?null:Number(v.id);
+            if(!variantName||variantPrice===null||!Number.isFinite(variantPrice)||variantPrice<0||(variantSale!==null&&(!Number.isFinite(variantSale)||variantSale<0||variantSale>variantPrice))||((variantStock!==null)&&(!Number.isInteger(variantStock)||variantStock<0)))throw Object.assign(new Error("Check each variation name, regular and sale price, and stock."),{status:400});
+            if(variantId!==null&&(!Number.isSafeInteger(variantId)||variantId<1||!existingIds.has(String(variantId))||retainedIds.has(String(variantId))))throw Object.assign(new Error("A variation no longer matches this product. Reload and try again."),{status:400});
+            if(variantId!==null){
+              retainedIds.add(String(variantId));
+              await conn.execute("UPDATE product_variants SET sku=?,name=?,attributes_json=?,price=?,sale_price=?,image_url=?,stock=? WHERE id=? AND product_id=? AND active=1",[variantSku,variantName,JSON.stringify(attrs),variantPrice,variantSale,variantImage,variantStock,variantId,productId]);
+            }else{
+              await conn.execute("INSERT INTO product_variants (product_id,sku,name,attributes_json,price,sale_price,image_url,stock) VALUES (?,?,?,?,?,?,?,?)",[productId,variantSku,variantName,JSON.stringify(attrs),variantPrice,variantSale,variantImage,variantStock]);
+            }
+          }
+          const removedIds=[...existingIds].filter(variantId=>!retainedIds.has(variantId));
+          if(removedIds.length)await conn.execute("DELETE FROM product_variants WHERE product_id=? AND active=1 AND id IN ("+removedIds.map(()=>"?").join(",")+")",[productId,...removedIds]);
+        }else{
+          await conn.execute("DELETE FROM product_variants WHERE product_id=?",[productId]);
         }
         await conn.commit();
         return sendJson(res,id?200:201,{id:productId,message:id?"Product updated.":"Product added."});
