@@ -2450,3 +2450,38 @@ body.booking-success-open{overflow:hidden}
 .customer-contact-details>form:last-child{padding-bottom:18px}
 .customer-delete-area{order:3;flex:0 0 auto}
 @media(max-width:600px){.customer-contact-details{margin:10px 12px 5px}.customer-contact-details>summary{padding:15px 16px}.customer-contact-details>form{padding:14px 15px}}
+
+/* Premium visual pass for CRM assignment */
+.customer-manage-dialog{width:min(650px,calc(100vw - 24px));border-radius:26px;background:#fffdfb;box-shadow:0 32px 100px #16110f3d}
+.customer-manage-head{padding:24px 28px 19px;border-bottom:1px solid #f1e9e2}
+.customer-manage-head .eyebrow{color:#ed4d38;font-size:10px;font-weight:850;letter-spacing:.18em}
+.customer-manage-head h2{font-size:29px;letter-spacing:-.055em}
+.customer-manager-intro{font-size:14px!important;color:#68636a!important;padding-top:17px!important}
+.customer-assignment-area{position:relative;overflow:hidden;margin:10px 20px 16px;padding:25px;border:1px solid #f1e2d7;border-radius:23px;background:radial-gradient(ellipse at 100% 0%,#ffe8dc 0,transparent 46%),linear-gradient(145deg,#fffaf5 0%,#fff 74%);box-shadow:0 15px 35px #3d24120d}
+.customer-assignment-area:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#ef503b,#ff9c70 62%,#ffd0ae)}
+.customer-assignment-area h3{margin:0 0 6px;font-size:22px;line-height:1.2;letter-spacing:-.045em}
+.customer-assignment-area>p:first-of-type{margin:8px 0 19px;color:#706a70;font-size:13px;line-height:1.55}
+.customer-assignment-area form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:end}
+.customer-assignment-area form>label{grid-column:1/-1;margin:4px 0 -5px!important;color:#544e54;font-size:11px!important;font-weight:800!important;letter-spacing:.065em;text-transform:uppercase}
+.customer-assignment-area select,.customer-assignment-area textarea{min-height:50px;padding:13px 15px;border:1px solid #e8e0d9;border-radius:14px;background:#fff;color:#211e22;font-size:14px;box-shadow:0 3px 10px #23170b08}
+.customer-assignment-area select:focus,.customer-assignment-area textarea:focus{border-color:#ed503b;outline:0;box-shadow:0 0 0 4px #ed503b1c}
+.customer-assignment-area #assignment-type{grid-column:1/-1;font-weight:700}
+.customer-assignment-area #assignment-item{grid-column:1/-1}
+.customer-assignment-area #assignment-variant-wrap,.customer-assignment-area #assignment-quantity-wrap{grid-column:span 1;padding:12px 13px;border:1px solid #eee6df;border-radius:15px;background:#fff}
+.customer-assignment-area #assignment-variant-wrap label,.customer-assignment-area #assignment-quantity-wrap label{display:block;margin:0 0 8px;color:#544e54;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.customer-assignment-area #assignment-variant-wrap select,.customer-assignment-area #assignment-quantity-wrap input{width:100%;min-height:43px;border-radius:11px}
+.customer-assignment-area #assignment-date-wrap{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:14px;border:1px solid #eee6df;border-radius:15px;background:#fff}
+.customer-assignment-area #assignment-date-wrap[hidden]{display:none!important}
+.customer-assignment-area #assignment-date-wrap label{margin:0 0 -4px;color:#544e54;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.customer-assignment-area #assignment-date-wrap input{width:100%;min-height:46px;border-radius:11px}
+.customer-assignment-area #assignment-date-wrap .customer-manage-note{grid-column:1/-1;margin:0}
+.customer-assignment-area form>textarea{grid-column:1/-1;min-height:68px;resize:vertical}
+.customer-assignment-area form>.btn{grid-column:1/-1;justify-self:stretch;width:100%;min-height:52px;margin:3px 0 0;padding:14px 20px;border:0!important;border-radius:15px;background:linear-gradient(110deg,#ee4f39,#fa6847);color:#fff;font-size:15px;font-weight:800;box-shadow:0 10px 20px #ed503b35;transition:transform .18s ease,box-shadow .18s ease}
+.customer-assignment-area form>.btn:hover{transform:translateY(-1px);box-shadow:0 14px 24px #ed503b45}
+.customer-assignment-area form>.btn:disabled{opacity:.65;transform:none}
+.customer-assignment-area form .message{grid-column:1/-1;margin:0}
+.customer-assignment-area>p:last-child{display:flex;align-items:center;gap:8px;margin:15px 0 0;padding:11px 13px;border:1px solid #eee7e1;border-radius:12px;background:#ffffffb8;color:#665e63;font-size:12px}
+.customer-assignment-area>p:last-child:before{content:"✓";display:grid;place-items:center;flex:0 0 20px;height:20px;border-radius:50%;background:#e5f5ed;color:#23764c;font-size:12px;font-weight:900}
+.customer-contact-details{border-radius:15px}
+.customer-contact-details>summary{font-size:13px}
+@media(max-width:600px){.customer-manage-dialog{width:calc(100vw - 14px);max-height:94dvh;border-radius:22px}.customer-manage-head{padding:19px 18px 16px}.customer-manage-head h2{font-size:25px}.customer-assignment-area{margin:9px 12px 13px;padding:20px 16px;border-radius:20px}.customer-assignment-area h3{font-size:20px}.customer-assignment-area form{gap:9px}.customer-assignment-area #assignment-variant-wrap,.customer-assignment-area #assignment-quantity-wrap{grid-column:1/-1}.customer-assignment-area #assignment-date-wrap{grid-template-columns:1fr}.customer-assignment-area #assignment-date-wrap label{margin-top:3px}}
