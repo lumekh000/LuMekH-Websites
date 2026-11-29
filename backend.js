@@ -305,6 +305,16 @@ async function sendAdminActivityEmail(subject, html) {
     return false;
   }
 }
+async function sendCustomerNotificationEmail(to, subject, html) {
+  const recipient = String(to || "").trim().toLowerCase();
+  if (!validEmail(recipient) || !process.env.SMTP_PASS) return false;
+  try {
+    return await sendMail(recipient, subject, html);
+  } catch (error) {
+    console.error("Customer notification email failed:", error.message);
+    return false;
+  }
+}
 function escapeHtml(value) {
   return String(value || "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
@@ -1119,14 +1129,16 @@ const serviceSubtotal=Number((Number(service.price||0)*occurrences.length).toFix
     const [settingsRows]=await dbPool.query("SELECT setting_key,setting_value FROM booking_settings");
     const settings=Object.fromEntries(settingsRows.map(row=>[row.setting_key,row.setting_value]));
     if(settings.customer_can_cancel==="0")return sendError(res,403,"Online booking cancellation is disabled. Contact us for help.");
-    const id=Number(cancelBookingMatch[1]),[[booking]]=await dbPool.execute("SELECT id,status,starts_at FROM bookings WHERE id=? AND user_id=? LIMIT 1",[id,session.user.id]);
+    const id=Number(cancelBookingMatch[1]),[[booking]]=await dbPool.execute("SELECT b.id,b.status,b.starts_at,s.name AS service_name FROM bookings b LEFT JOIN services s ON s.id=b.service_id WHERE b.id=? AND b.user_id=? LIMIT 1",[id,session.user.id]);
     if(!booking)return sendError(res,404,"Booking not found.");
     if(!["requested","confirmed"].includes(booking.status))return sendError(res,409,"This booking can no longer be cancelled online.");
     const notice=Number(settings.cancellation_notice_hours||24)*3600000;
     if(new Date(booking.starts_at).getTime()-Date.now()<notice)return sendError(res,400,"This booking is inside the cancellation notice window. Contact us for help.");
     await dbPool.execute("UPDATE bookings SET status='cancelled' WHERE id=? AND user_id=?",[id,session.user.id]);
+    const cancellationHtml=receiptEmailHtml(publicOrigin,{eyebrow:"BOOKING UPDATE",title:"Your booking was cancelled",intro:"Your booking has been cancelled as requested.",reference:"Booking #"+id,details:[["Service",booking.service_name||"LuMekH service"],["Date",String(booking.starts_at||"").slice(0,10)],["Status","Cancelled"]],note:"If this cancellation was unexpected, contact our team."});
+    const emailSent=await sendCustomerNotificationEmail(session.user.email,"LuMekH™ booking cancelled · #"+id,cancellationHtml);
     buildWebhookTestData("booking.created",id).then(data=>{delete data.test;data.updatedAt=new Date().toISOString();data.changes=[{field:"status",from:booking.status,to:"cancelled"}];data.summary=formatBookingWebhookSummary(data);return enqueueWebhookEvent("booking.updated",data)}).catch(error=>console.error("Booking update webhook enqueue failed:",error.message));
-    return sendJson(res,200,{message:"Booking cancelled."});
+    return sendJson(res,200,{message:"Booking cancelled."+(emailSent?" A confirmation email was sent.":""),emailSent});
   }
 
   if (req.method === "POST" && route === "/api/orders") {
@@ -1408,7 +1420,9 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
             else await conn.execute("UPDATE products SET stock=stock-? WHERE id=? AND stock IS NOT NULL",[quantity,product.id]);
           }
           await conn.commit();
-          return sendJson(res,201,{message:"Product assigned to the customer. Payment is local and pending; no online payment was taken.",type:"product",recordId:Number(order.insertId),total});
+          const emailHtml=receiptEmailHtml(publicOrigin,{eyebrow:"PRODUCT ASSIGNED",title:"An order was added for you",intro:"The LuMekH team assigned this product to your customer account.",reference:"Order #"+order.insertId,details:[["Customer",customer.name],["Payment","Local payment · no online payment"]],items:[{name,quantity,amount:receiptMoney(total)}],totals:[["Order total",receiptMoney(total)]],note:"No online payment was collected. Payment will be arranged locally with LuMekH."});
+          const emailSent=await sendCustomerNotificationEmail(customer.email,"LuMekH™ product assigned · #"+order.insertId,emailHtml);
+          return sendJson(res,201,{message:"Product assigned. Local payment is pending; no online payment was taken."+(emailSent?" Customer email sent.":" Customer email could not be sent; check SMTP settings."),type:"product",recordId:Number(order.insertId),total,emailSent});
         } catch (error) { await conn.rollback(); throw error; }
         finally { conn.release(); }
       }
@@ -1461,7 +1475,9 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
             [customer.id,service.id,startsAt.toISOString().slice(0,19).replace("T"," "),notes,JSON.stringify([{date,endDate,time:service.booking_mode==="daily"?"00:00":requestedTime,startsAt:startsAt.toISOString()}]),Number(service.price||0),resourceId,customer.name,customer.phone||"",customer.address||"",customer.city||"",customer.postal_code||""]
           );
           await connection.commit();
-          return sendJson(res,201,{message:"Service assigned to the customer. The booking is confirmed with local payment pending; no online payment was taken.",type:"service",recordId:Number(result.insertId),total:Number(service.price||0)});
+          const emailHtml=receiptEmailHtml(publicOrigin,{eyebrow:"SERVICE BOOKING",title:"Your booking is confirmed",intro:"The LuMekH team scheduled this service for you.",reference:"Booking #"+result.insertId,details:[["Service",service.name],["Date",date],["Time",service.booking_mode==="daily"?"All day":requestedTime],["Status","Confirmed"],["Payment","Local payment · no online payment"]],totals:[["Booking total",receiptMoney(Number(service.price||0))]],note:"No online payment was collected. Payment will be arranged locally with LuMekH."});
+          const emailSent=await sendCustomerNotificationEmail(customer.email,"LuMekH™ service booking confirmed · #"+result.insertId,emailHtml);
+          return sendJson(res,201,{message:"Service assigned and booking confirmed. Local payment is pending."+(emailSent?" Customer email sent.":" Customer email could not be sent; check SMTP settings."),type:"service",recordId:Number(result.insertId),total:Number(service.price||0),emailSent});
         } catch (error) { await connection.rollback(); throw error; }
         finally { connection.release(); }
       }
@@ -1893,8 +1909,22 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
       const [[previous]]=await dbPool.execute("SELECT status FROM "+table+" WHERE id=? LIMIT 1",[id]);
       if(!previous)return sendError(res,404,table==="bookings"?"Booking not found.":"Order not found.");
       await dbPool.execute("UPDATE " + table + " SET status=? WHERE id=?", [body.status,id]);
-      if(previous.status!==body.status){const isBooking=table==="bookings",eventType=isBooking?"booking.updated":"order.updated",baseType=isBooking?"booking.created":"order.created";buildWebhookTestData(baseType,id).then(data=>{delete data.test;data.updatedAt=new Date().toISOString();data.changes=[{field:"status",from:previous.status,to:body.status}];data.summary=isBooking?formatBookingWebhookSummary(data):formatOrderWebhookSummary(data);return enqueueWebhookEvent(eventType,data)}).catch(error=>console.error((isBooking?"Booking":"Order")+" update webhook enqueue failed:",error.message))}
-      return sendJson(res, 200, { message: "Status updated." });
+      let customerEmailSent=false;
+      if(previous.status!==body.status){
+        const isBooking=table==="bookings";
+        const [[record]]=isBooking
+          ? await dbPool.execute("SELECT b.id,b.status,b.starts_at,b.total_price,b.customer_full_name,u.email,s.name AS service_name FROM bookings b LEFT JOIN app_users u ON u.id=b.user_id LEFT JOIN services s ON s.id=b.service_id WHERE b.id=? LIMIT 1",[id])
+          : await dbPool.execute("SELECT o.id,o.status,o.total,o.full_name,u.email FROM orders o LEFT JOIN app_users u ON u.id=o.user_id WHERE o.id=? LIMIT 1",[id]);
+        if(record){
+          const title=isBooking?"Booking status updated":"Order status updated";
+          const ref=(isBooking?"Booking #":"Order #")+id;
+          const emailHtml=receiptEmailHtml(publicOrigin,{eyebrow:"ACCOUNT UPDATE",title,intro:"Your "+(isBooking?"booking":"order")+" status changed from "+previous.status+" to "+body.status+".",reference:ref,details:isBooking?[["Service",record.service_name||"LuMekH service"],["Date",String(record.starts_at||"").slice(0,10)],["Status",body.status],["Total",receiptMoney(record.total_price)]]:[["Status",body.status],["Order total",receiptMoney(record.total)]],note:"This update is for your LuMekH account. For help, contact our team."});
+          customerEmailSent=await sendCustomerNotificationEmail(record.email,"LuMekH™ "+(isBooking?"booking":"order")+" update · #"+id,emailHtml);
+        }
+        const eventType=isBooking?"booking.updated":"order.updated",baseType=isBooking?"booking.created":"order.created";
+        buildWebhookTestData(baseType,id).then(data=>{delete data.test;data.updatedAt=new Date().toISOString();data.changes=[{field:"status",from:previous.status,to:body.status}];data.summary=isBooking?formatBookingWebhookSummary(data):formatOrderWebhookSummary(data);return enqueueWebhookEvent(eventType,data)}).catch(error=>console.error((isBooking?"Booking":"Order")+" update webhook enqueue failed:",error.message));
+      }
+      return sendJson(res,200,{message:"Status updated."+(customerEmailSent?" Customer emailed.":"") ,emailSent:customerEmailSent});
     }
     const activeMatch = route.match(/^\/api\/admin\/(products|services)\/(\d+)$/);
     if (req.method === "PATCH" && activeMatch) {
