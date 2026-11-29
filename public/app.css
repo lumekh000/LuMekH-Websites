@@ -2490,3 +2490,10 @@ body.booking-success-open{overflow:hidden}
 .customer-assignment-area #assignment-quantity-wrap{grid-column:1/-1}
 .customer-assignment-area #assignment-quantity-wrap input{width:100%!important;min-height:46px;padding:11px 13px;border:1px solid #e8e0d9;border-radius:11px;background:#fff;font-size:14px}
 .customer-assignment-area form>.btn:hover{background:#e84631!important;color:#fff!important}
+
+/* Keep email and mobile editing visible above the longer assignment form */
+.customer-manage-dialog>.customer-contact-details{order:1;margin:10px 20px 8px;border-color:#efd9cd;background:linear-gradient(110deg,#fff7f0,#fff)}
+.customer-manage-dialog>.customer-contact-details>summary{padding:15px 18px;color:#242126;font-size:13px;font-weight:800}
+.customer-manage-dialog>.customer-contact-details>summary:before{content:"✎";display:grid;place-items:center;width:30px;height:30px;margin-right:10px;border-radius:10px;background:#fff0e7;color:#e94e39;font-size:15px}
+.customer-manage-dialog>.customer-assignment-area{order:2}
+@media(max-width:600px){.customer-manage-dialog>.customer-contact-details{margin:8px 12px 6px}}
