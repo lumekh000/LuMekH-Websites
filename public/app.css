@@ -2509,3 +2509,16 @@ body.booking-success-open{overflow:hidden}
 .store-product-stock:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#36a268}
 .store-product-stock[data-stock-state="out"]:before{background:#d74840}
 .store-product-stock[data-stock-state="unknown"]:before{background:#99919a}
+
+/* Clear stock states inside product option menus. */
+.store-catalog-panel .store-option-choice{gap:8px;min-height:42px;padding:7px 9px}
+.store-catalog-panel .store-option-choice>.store-option-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}
+.store-catalog-panel .store-option-choice>.store-option-stock{flex:none;padding:4px 6px;border-radius:999px;font-size:9px;font-weight:800;line-height:1.1;white-space:nowrap}
+.store-catalog-panel .store-option-stock.available{background:#e4f4e9;color:#17633a}
+.store-catalog-panel .store-option-stock.out{background:#ffebe8;color:#a33125}
+.store-catalog-panel .store-option-stock.unknown{background:#f0ede8;color:#655e56}
+.store-catalog-panel .store-option-choice>strong{flex:none;min-width:58px;white-space:nowrap;text-align:right;font-size:11px;font-weight:800}
+.store-catalog-panel .store-option-choice:disabled{opacity:1;text-decoration:none;color:#69615c;cursor:not-allowed}
+.store-catalog-panel .store-option-choice:disabled:hover{background:#fff8f6;color:#69615c}
+.store-catalog-panel .store-option-choice:disabled>strong{color:#69615c}
+@media(max-width:520px){.store-catalog-panel .store-option-menu{width:min(260px,calc(100vw - 36px));max-width:calc(100vw - 36px)}.store-catalog-panel .store-option-choice{gap:6px;padding-inline:7px}.store-catalog-panel .store-option-choice>.store-option-stock{font-size:8px;padding:4px 5px}.store-catalog-panel .store-option-choice>strong{min-width:52px;font-size:10px}}
