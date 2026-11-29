@@ -151,6 +151,8 @@ async function initializeDatabase() {
       ["booking_resources","google_refresh_token_enc","TEXT NULL"],
       ["booking_resources","google_calendar_id","VARCHAR(255) NOT NULL DEFAULT 'primary'"],
       ["bookings","total_price","DECIMAL(10,2) NOT NULL DEFAULT 0"],
+      ["bookings","payment_method","VARCHAR(32) NOT NULL DEFAULT 'manual'"],
+      ["bookings","payment_status","VARCHAR(24) NOT NULL DEFAULT 'pending'"],
       ["bookings","coupon_code","VARCHAR(80) NULL"],
       ["bookings","discount_total","DECIMAL(10,2) NOT NULL DEFAULT 0"],
       ["coupons","applies_to","ENUM('products','bookings','both') NOT NULL DEFAULT 'products'"],
@@ -522,14 +524,14 @@ async function buildWebhookTestData(eventType,recordId) {
   const id=Number(recordId);
   if(!Number.isSafeInteger(id)||id<1)throw Object.assign(new Error("Choose a valid existing record."),{statusCode:400});
   if(eventType==="order.created"||eventType==="order.updated"){
-    const [[row]]=await dbPool.execute("SELECT o.id,o.total,o.status,o.full_name,o.phone,o.address,o.city,o.postal_code,o.created_at,u.name AS account_name,u.email AS customer_email FROM orders o JOIN app_users u ON u.id=o.user_id WHERE o.id=? LIMIT 1",[id]);
+    const [[row]]=await dbPool.execute("SELECT o.id,o.total,o.status,o.payment_method,o.payment_status,o.full_name,o.phone,o.address,o.city,o.postal_code,o.created_at,u.name AS account_name,u.email AS customer_email FROM orders o JOIN app_users u ON u.id=o.user_id WHERE o.id=? LIMIT 1",[id]);
     if(!row)throw Object.assign(new Error("That order was not found."),{statusCode:404});
     const [items]=await dbPool.execute("SELECT oi.product_id,oi.product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total,p.product_type FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id WHERE oi.order_id=? ORDER BY oi.id",[id]);
     const total=Number(row.total||0),data={orderId:Number(row.id),status:row.status,createdAt:new Date(row.created_at).toISOString(),currency:"INR",customer:{fullName:row.full_name||row.account_name,email:row.customer_email,phone:row.phone||"",address:row.address||"",city:row.city||"",postalCode:row.postal_code||""},items:items.map(item=>({productId:Number(item.product_id),variantId:null,name:item.product_name,sku:null,imageUrl:null,productType:item.product_type||"physical",quantity:Number(item.quantity),unitPrice:Number(Number(item.unit_price||0).toFixed(2)),lineTotal:Number(Number(item.line_total||0).toFixed(2))})),subtotal:total,shippingTotal:0,taxTotal:0,total};
     if(eventType==="order.updated")data.updatedAt=new Date().toISOString();data.summary=formatOrderWebhookSummary(data);data.test=true;return data;
   }
   if(eventType==="booking.created"||eventType==="booking.updated"){
-    const [[row]]=await dbPool.execute("SELECT b.id,b.starts_at,b.booking_dates_json,b.booking_extras_json,b.total_price,b.status,b.notes,b.created_at,b.customer_full_name,b.customer_phone,b.customer_address,b.customer_city,b.customer_postal_code,u.name AS account_name,u.email AS customer_email,u.phone AS account_phone,u.address AS account_address,u.city AS account_city,u.postal_code AS account_postal_code,s.id AS service_id,s.name AS service_name,s.duration_minutes,s.buffer_minutes,s.booking_mode,s.price,r.id AS resource_id,r.name AS resource_name FROM bookings b JOIN app_users u ON u.id=b.user_id JOIN services s ON s.id=b.service_id LEFT JOIN booking_resources r ON r.id=b.resource_id WHERE b.id=? LIMIT 1",[id]);
+    const [[row]]=await dbPool.execute("SELECT b.id,b.starts_at,b.booking_dates_json,b.booking_extras_json,b.total_price,b.status,b.payment_method,b.payment_status,b.notes,b.created_at,b.customer_full_name,b.customer_phone,b.customer_address,b.customer_city,b.customer_postal_code,u.name AS account_name,u.email AS customer_email,u.phone AS account_phone,u.address AS account_address,u.city AS account_city,u.postal_code AS account_postal_code,s.id AS service_id,s.name AS service_name,s.duration_minutes,s.buffer_minutes,s.booking_mode,s.price,r.id AS resource_id,r.name AS resource_name FROM bookings b JOIN app_users u ON u.id=b.user_id JOIN services s ON s.id=b.service_id LEFT JOIN booking_resources r ON r.id=b.resource_id WHERE b.id=? LIMIT 1",[id]);
     if(!row)throw Object.assign(new Error("That booking was not found."),{statusCode:404});
     let dateRows=[],extraRows=[];try{dateRows=JSON.parse(row.booking_dates_json||"[]")}catch(_){}try{extraRows=JSON.parse(row.booking_extras_json||"[]")}catch(_){}
     const durationMinutes=Number(row.duration_minutes||0),daily=row.booking_mode==="daily",durationDays=dateRows.length?Math.max(1,...dateRows.map(slot=>{if(!slot.date||!slot.endDate)return 1;return Math.ceil((Date.parse(slot.endDate+"T00:00:00Z")-Date.parse(slot.date+"T00:00:00Z"))/86400000)})):1;
@@ -1221,8 +1223,8 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
     if (!session) return sendError(res, 401, "Please sign in to view your account.");
     if (!dbReady) return sendError(res, 503, "Your account data is being prepared.");
     const [[profile]] = await dbPool.execute("SELECT id,name,email,role,email_verified AS emailVerified,phone,address,city,postal_code AS postalCode FROM app_users WHERE id=? LIMIT 1", [session.user.id]);
-    const [orders] = await dbPool.execute("SELECT id,total,status,payment_status,created_at FROM orders WHERE user_id=? ORDER BY created_at DESC LIMIT 100", [session.user.id]);
-    const [bookings] = await dbPool.execute("SELECT b.id,b.starts_at,b.booking_dates_json,b.booking_extras_json,b.total_price,b.status,b.notes,s.name AS service_name,s.duration_minutes,s.booking_mode,r.name AS resource_name,r.resource_type FROM bookings b JOIN services s ON s.id=b.service_id LEFT JOIN booking_resources r ON r.id=b.resource_id WHERE b.user_id=? ORDER BY b.starts_at DESC LIMIT 100", [session.user.id]);
+    const [orders] = await dbPool.execute("SELECT id,total,status,payment_method,payment_status,created_at FROM orders WHERE user_id=? ORDER BY created_at DESC LIMIT 100", [session.user.id]);
+    const [bookings] = await dbPool.execute("SELECT b.id,b.starts_at,b.booking_dates_json,b.booking_extras_json,b.total_price,b.status,b.payment_method,b.payment_status,b.notes,s.name AS service_name,s.duration_minutes,s.booking_mode,r.name AS resource_name,r.resource_type FROM bookings b JOIN services s ON s.id=b.service_id LEFT JOIN booking_resources r ON r.id=b.resource_id WHERE b.user_id=? ORDER BY b.starts_at DESC LIMIT 100", [session.user.id]);
     const [downloads] = await dbPool.execute("SELECT o.id AS order_id,p.id AS product_id,p.name AS product_name FROM orders o JOIN order_items oi ON oi.order_id=o.id JOIN products p ON p.id=oi.product_id WHERE o.user_id=? AND p.product_type='digital' AND (o.status='completed' OR o.payment_status='paid') ORDER BY o.created_at DESC", [session.user.id]);
     return sendJson(res, 200, { user: profile || session.user, orders, bookings, downloads });
   }
@@ -1351,6 +1353,121 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
       const [rows] = await dbPool.execute("SELECT id,name,email,phone,created_at,email_verified FROM app_users WHERE role='customer' AND is_deleted=0 AND (name LIKE ? OR email LIKE ?) ORDER BY created_at DESC LIMIT 200", [q, q]);
       return sendJson(res, 200, { customers: rows });
     }
+    const customerAssignmentMatch = route.match(/^\/api\/admin\/customers\/(\d+)\/assignments$/);
+    if (req.method === "POST" && customerAssignmentMatch) {
+      const customerId = Number(customerAssignmentMatch[1]);
+      const body = await readJson(req);
+      const type = cleanText(body.type, 20);
+      const [[customer]] = await dbPool.execute(
+        "SELECT id,name,email,phone,address,city,postal_code FROM app_users WHERE id=? AND role='customer' AND is_deleted=0 LIMIT 1",
+        [customerId]
+      );
+      if (!customer) return sendError(res, 404, "Customer not found.");
+
+      if (type === "product") {
+        const productId = Number(body.productId);
+        const quantity = Number(body.quantity || 1);
+        if (!Number.isInteger(productId) || productId < 1 || !Number.isInteger(quantity) || quantity < 1 || quantity > 25) {
+          return sendError(res, 400, "Choose a product and a quantity from 1 to 25.");
+        }
+        const conn = await dbPool.getConnection();
+        try {
+          await conn.beginTransaction();
+          const [[product]] = await conn.execute(
+            "SELECT id,name,price,sale_price,stock,image_url,sku,product_type FROM products WHERE id=? AND active=1 LIMIT 1 FOR UPDATE",
+            [productId]
+          );
+          if (!product) { await conn.rollback(); return sendError(res, 404, "That product is unavailable."); }
+          let variant = null;
+          if ((product.product_type || "simple") === "variable") {
+            const variantId = Number(body.variantId);
+            if (!Number.isInteger(variantId) || variantId < 1) { await conn.rollback(); return sendError(res, 400, "Choose a product option."); }
+            const [[foundVariant]] = await conn.execute(
+              "SELECT id,name,sku,price,sale_price,image_url,stock FROM product_variants WHERE id=? AND product_id=? AND active=1 LIMIT 1 FOR UPDATE",
+              [variantId, productId]
+            );
+            if (!foundVariant) { await conn.rollback(); return sendError(res, 409, "That product option is unavailable."); }
+            variant = foundVariant;
+          }
+          const unitPrice = Number(variant ? (variant.sale_price ?? variant.price) : (product.sale_price ?? product.price));
+          const stock = variant && variant.stock !== null ? variant.stock : product.stock;
+          if (stock !== null && Number(stock) < quantity) { await conn.rollback(); return sendError(res, 409, "There is not enough stock for that quantity."); }
+          const total = Number((unitPrice * quantity).toFixed(2));
+          const name = product.name + (variant ? " · " + variant.name : "");
+          const note = cleanText(body.note, 1000) || "Assigned by admin. Local payment; no online payment collected.";
+          const [order] = await conn.execute(
+            "INSERT INTO orders (user_id,total,full_name,phone,address,city,postal_code,subtotal,discount_total,shipping_total,tax_total,payment_method,payment_status,fulfillment_status,shipping_method,customer_note) VALUES (?,?,?,?,?,?,?, ?,0,0,0,'local','pending','unfulfilled','manual',?)",
+            [customer.id,total,customer.name,customer.phone||"",customer.address||"",customer.city||"",customer.postal_code||"",total,note]
+          );
+          await conn.execute(
+            "INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,variant_id,sku,image_url,line_total) VALUES (?,?,?,?,?,?,?,?,?)",
+            [order.insertId,product.id,name,quantity,unitPrice,variant?.id||null,variant?.sku||product.sku||null,variant?.image_url||product.image_url||null,total]
+          );
+          if (stock !== null) {
+            if (variant && variant.stock !== null) await conn.execute("UPDATE product_variants SET stock=stock-? WHERE id=? AND stock IS NOT NULL",[quantity,variant.id]);
+            else await conn.execute("UPDATE products SET stock=stock-? WHERE id=? AND stock IS NOT NULL",[quantity,product.id]);
+          }
+          await conn.commit();
+          return sendJson(res,201,{message:"Product assigned to the customer. Payment is local and pending; no online payment was taken.",type:"product",recordId:Number(order.insertId),total});
+        } catch (error) { await conn.rollback(); throw error; }
+        finally { conn.release(); }
+      }
+
+      if (type === "service") {
+        const serviceId = Number(body.serviceId);
+        const date = cleanText(body.date,10);
+        const requestedTime = cleanText(body.time,5);
+        if (!Number.isInteger(serviceId) || serviceId < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime)) {
+          return sendError(res,400,"Choose a service, date, and valid time.");
+        }
+        const parsedDate = new Date(date+"T00:00:00Z");
+        if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==date) return sendError(res,400,"Enter a valid booking date.");
+        const [[service]] = await dbPool.execute(
+          "SELECT id,name,duration_minutes,price,booking_mode,resource_ids FROM services WHERE id=? LIMIT 1",
+          [serviceId]
+        );
+        if (!service) return sendError(res,404,"Service not found.");
+        const [settingRows] = await dbPool.query("SELECT setting_key,setting_value FROM booking_settings");
+        const settings = Object.fromEntries(settingRows.map(row=>[row.setting_key,row.setting_value]));
+        const timezone = settings.timezone || "Asia/Kolkata";
+        const [year,month,day] = date.split("-").map(Number);
+        const [hour,minute] = (service.booking_mode==="daily"?"00:00":requestedTime).split(":").map(Number);
+        const targetUtc = Date.UTC(year,month-1,day,hour,minute);
+        let instant = targetUtc;
+        try {
+          for (let i=0;i<4;i++) {
+            const parts = new Intl.DateTimeFormat("en-GB",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(instant));
+            const value = Object.fromEntries(parts.map(part=>[part.type,part.value]));
+            const represented = Date.UTC(Number(value.year),Number(value.month)-1,Number(value.day),Number(value.hour),Number(value.minute));
+            instant += targetUtc-represented;
+          }
+        } catch (_) { return sendError(res,400,"The booking time zone is invalid."); }
+        const startsAt = new Date(instant);
+        const durationDays = service.booking_mode==="daily" ? Math.max(1,Math.ceil(Number(service.duration_minutes||1440)/1440)) : 1;
+        const endDate = new Date(Date.UTC(year,month-1,day+durationDays)).toISOString().slice(0,10);
+        const resourceIds = (()=>{try{return JSON.parse(service.resource_ids||"[]").map(Number).filter(Number.isInteger)}catch(_){return[]}})();
+        let resourceId = null;
+        if (resourceIds.length) {
+          const marks = resourceIds.map(()=>"?").join(",");
+          const [resources] = await dbPool.execute("SELECT id FROM booking_resources WHERE active=1 AND id IN ("+marks+")",resourceIds);
+          resourceId = resourceIds.find(id=>resources.some(resource=>Number(resource.id)===id))||null;
+        }
+        const notes = cleanText(body.note,1000) || "Assigned by admin. Local payment; no online payment collected.";
+        const connection = await dbPool.getConnection();
+        try {
+          await connection.beginTransaction();
+          const [result] = await connection.execute(
+            "INSERT INTO bookings (user_id,service_id,starts_at,status,notes,booking_dates_json,booking_extras_json,total_price,resource_id,customer_full_name,customer_phone,customer_address,customer_city,customer_postal_code,coupon_code,discount_total,payment_method,payment_status) VALUES (?,?,?,'confirmed',?,?,'[]',?, ?,?,?,?,?,?,NULL,0,'local','pending')",
+            [customer.id,service.id,startsAt.toISOString().slice(0,19).replace("T"," "),notes,JSON.stringify([{date,endDate,time:service.booking_mode==="daily"?"00:00":requestedTime,startsAt:startsAt.toISOString()}]),Number(service.price||0),resourceId,customer.name,customer.phone||"",customer.address||"",customer.city||"",customer.postal_code||""]
+          );
+          await connection.commit();
+          return sendJson(res,201,{message:"Service assigned to the customer. The booking is confirmed with local payment pending; no online payment was taken.",type:"service",recordId:Number(result.insertId),total:Number(service.price||0)});
+        } catch (error) { await connection.rollback(); throw error; }
+        finally { connection.release(); }
+      }
+      return sendError(res,400,"Choose a product or service to assign.");
+    }
+
     const customerMatch = route.match(/^\/api\/admin\/customers\/(\d+)$/);
     if (customerMatch && req.method === "PATCH") {
       const id = Number(customerMatch[1]);
@@ -1764,7 +1881,7 @@ const orderEvent={orderId:Number(order.insertId),status:"new",createdAt:new Date
       return sendJson(res, 200, { message: resetOrderNumbers ? "Archived order deleted. The next order will start at #1." : "Archived order deleted." });
     }
     if (req.method === "GET" && route === "/api/admin/orders") {
-      const [rows] = await dbPool.query("SELECT o.id,o.total,o.status,o.full_name,o.phone,o.address,o.city,o.postal_code,o.created_at,u.email AS customer_email FROM orders o JOIN app_users u ON u.id=o.user_id ORDER BY o.created_at DESC LIMIT 300");
+      const [rows] = await dbPool.query("SELECT o.id,o.total,o.status,o.payment_method,o.payment_status,o.full_name,o.phone,o.address,o.city,o.postal_code,o.created_at,u.email AS customer_email FROM orders o JOIN app_users u ON u.id=o.user_id ORDER BY o.created_at DESC LIMIT 300");
       return sendJson(res, 200, { orders: rows });
     }
     const statusMatch = route.match(/^\/api\/admin\/(bookings|orders)\/(\d+)$/);
