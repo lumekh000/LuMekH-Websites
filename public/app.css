@@ -2497,3 +2497,7 @@ body.booking-success-open{overflow:hidden}
 .customer-manage-dialog>.customer-contact-details>summary:before{content:"✎";display:grid;place-items:center;width:30px;height:30px;margin-right:10px;border-radius:10px;background:#fff0e7;color:#e94e39;font-size:15px}
 .customer-manage-dialog>.customer-assignment-area{order:2}
 @media(max-width:600px){.customer-manage-dialog>.customer-contact-details{margin:8px 12px 6px}}
+
+/* Prevent the expanded contact editor from collapsing inside the dialog flex layout */
+.customer-manage-dialog>.customer-contact-details{flex:0 0 auto;min-height:min-content;height:auto;align-self:stretch;overflow:visible}
+.customer-manage-dialog>.customer-contact-details[open]{flex-basis:auto}
