@@ -2413,3 +2413,24 @@ body.booking-success-open{overflow:hidden}
  .checkout-page .checkout-auth-actions{display:grid;grid-template-columns:minmax(0,1fr)}
  .checkout-page .checkout-auth-actions .btn{width:100%;min-width:0}
 }
+
+/* Modern CRM customer manager and direct assignment form */
+.customer-manage-dialog{width:min(600px,calc(100vw - 24px));max-height:min(92dvh,840px);overflow:auto;padding:0;border:1px solid #eee4d9;border-radius:24px;background:#fffdfa;box-shadow:0 28px 90px #17171730;scrollbar-width:thin;scrollbar-color:#c9bdb1 transparent}
+.customer-manage-head{position:sticky;top:0;z-index:2;align-items:center;padding:22px 24px 18px;background:#fffdfa;border-bottom:1px solid #f0e8df}
+.customer-manage-head .eyebrow{margin:0;color:#e84d38;font-size:10px;font-weight:800;letter-spacing:.15em}
+.customer-manage-head h2{margin:5px 0 0;font-size:clamp(22px,4vw,28px);letter-spacing:-.04em}
+.customer-manage-close{flex:0 0 auto}
+.customer-manage-dialog>.muted{margin:0;padding:16px 24px 6px;font-size:14px}
+.customer-manage-dialog>form{margin:12px 20px;padding:17px;border:1px solid #eee7df;border-radius:17px;background:#fff;box-shadow:0 5px 18px #24170b08}
+.customer-manage-dialog input,.customer-assignment-area select,.customer-assignment-area textarea{border-color:#e5ddd4;border-radius:12px;transition:border-color .18s ease,box-shadow .18s ease}
+.customer-manage-dialog input:focus,.customer-assignment-area select:focus,.customer-assignment-area textarea:focus{outline:0;border-color:#ec563f;box-shadow:0 0 0 4px #ed50391c}
+.customer-manage-dialog form .btn{min-height:42px;padding:10px 16px}
+.customer-assignment-area{margin:18px 20px 8px;padding:20px;border:1px solid #eee4da;border-radius:19px;background:linear-gradient(145deg,#fff9f2,#fffdfa)}
+.customer-assignment-area h3{font-size:18px;letter-spacing:-.025em}
+.customer-assignment-area form{gap:9px}
+.customer-assignment-area form label{margin:5px 0 0}
+.customer-assignment-area select{min-height:46px}
+.customer-assignment-area .btn{justify-self:start;min-width:120px}
+.customer-assignment-area>p:last-child{margin:12px 0 0}
+.customer-delete-area{margin:18px 20px 24px;padding:18px;border:1px solid #f2e2df;border-radius:17px;background:#fff9f8}
+@media(max-width:600px){.customer-manage-dialog{width:calc(100vw - 16px);max-height:94dvh;border-radius:20px}.customer-manage-head{padding:18px 17px 15px}.customer-manage-dialog>.muted{padding:14px 17px 4px}.customer-manage-dialog>form{margin:11px 12px;padding:15px}.customer-assignment-area{margin:14px 12px 7px;padding:16px;border-radius:16px}.customer-delete-area{margin:14px 12px 18px;padding:16px}.customer-manage-dialog input{min-height:46px;font-size:16px}}
