@@ -2501,3 +2501,11 @@ body.booking-success-open{overflow:hidden}
 /* Prevent the expanded contact editor from collapsing inside the dialog flex layout */
 .customer-manage-dialog>.customer-contact-details{flex:0 0 auto;min-height:min-content;height:auto;align-self:stretch;overflow:visible}
 .customer-manage-dialog>.customer-contact-details[open]{flex-basis:auto}
+
+/* Numeric stock indicator on store product cards */
+.store-product-stock{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin:9px 0 12px;padding:6px 10px;border:1px solid #d8ebdf;border-radius:999px;background:#f0f8f2;color:#23633d;font-size:11px;font-weight:750;line-height:1.3}
+.store-product-stock[data-stock-state="out"]{border-color:#f1d3d1;background:#fff2f1;color:#a33b36}
+.store-product-stock[data-stock-state="unknown"]{border-color:#e8e3dd;background:#f7f5f2;color:#6e6870}
+.store-product-stock:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#36a268}
+.store-product-stock[data-stock-state="out"]:before{background:#d74840}
+.store-product-stock[data-stock-state="unknown"]:before{background:#99919a}
