@@ -2434,3 +2434,19 @@ body.booking-success-open{overflow:hidden}
 .customer-assignment-area>p:last-child{margin:12px 0 0}
 .customer-delete-area{margin:18px 20px 24px;padding:18px;border:1px solid #f2e2df;border-radius:17px;background:#fff9f8}
 @media(max-width:600px){.customer-manage-dialog{width:calc(100vw - 16px);max-height:94dvh;border-radius:20px}.customer-manage-head{padding:18px 17px 15px}.customer-manage-dialog>.muted{padding:14px 17px 4px}.customer-manage-dialog>form{margin:11px 12px;padding:15px}.customer-assignment-area{margin:14px 12px 7px;padding:16px;border-radius:16px}.customer-delete-area{margin:14px 12px 18px;padding:16px}.customer-manage-dialog input{min-height:46px;font-size:16px}}
+
+/* Keep the main CRM action visible first and fold secondary account tools */
+.customer-manage-dialog[open]{display:flex;flex-direction:column;gap:0}
+.customer-manage-dialog>.customer-manage-head{order:0;flex:0 0 auto}
+.customer-manage-dialog>.muted{order:0;flex:0 0 auto}
+.customer-manage-dialog>.customer-assignment-area{order:1;flex:0 0 auto}
+.customer-contact-details{order:2;margin:10px 20px 6px;border:1px solid #eee7df;border-radius:16px;background:#fff;overflow:hidden}
+.customer-contact-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;list-style:none;cursor:pointer;font-size:14px;font-weight:750}
+.customer-contact-details>summary::-webkit-details-marker{display:none}
+.customer-contact-details>summary:after{content:'+';display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f7f1eb;font-size:18px;line-height:1}
+.customer-contact-details[open]>summary:after{content:'−'}
+.customer-contact-details>form{margin:0;padding:15px 18px;border:0;border-top:1px solid #f0e8df;border-radius:0;box-shadow:none}
+.customer-contact-details>form+form{padding-top:5px}
+.customer-contact-details>form:last-child{padding-bottom:18px}
+.customer-delete-area{order:3;flex:0 0 auto}
+@media(max-width:600px){.customer-contact-details{margin:10px 12px 5px}.customer-contact-details>summary{padding:15px 16px}.customer-contact-details>form{padding:14px 15px}}
