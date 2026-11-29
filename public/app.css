@@ -2485,3 +2485,8 @@ body.booking-success-open{overflow:hidden}
 .customer-contact-details{border-radius:15px}
 .customer-contact-details>summary{font-size:13px}
 @media(max-width:600px){.customer-manage-dialog{width:calc(100vw - 14px);max-height:94dvh;border-radius:22px}.customer-manage-head{padding:19px 18px 16px}.customer-manage-head h2{font-size:25px}.customer-assignment-area{margin:9px 12px 13px;padding:20px 16px;border-radius:20px}.customer-assignment-area h3{font-size:20px}.customer-assignment-area form{gap:9px}.customer-assignment-area #assignment-variant-wrap,.customer-assignment-area #assignment-quantity-wrap{grid-column:1/-1}.customer-assignment-area #assignment-date-wrap{grid-template-columns:1fr}.customer-assignment-area #assignment-date-wrap label{margin-top:3px}}
+
+.customer-assignment-area form>.btn{background:#ee503b!important;background-image:linear-gradient(105deg,#eb4b36,#fa6d4c)!important;color:#fff!important;border-color:#ee503b!important;box-shadow:0 10px 24px #ed503b38!important}
+.customer-assignment-area #assignment-quantity-wrap{grid-column:1/-1}
+.customer-assignment-area #assignment-quantity-wrap input{width:100%!important;min-height:46px;padding:11px 13px;border:1px solid #e8e0d9;border-radius:11px;background:#fff;font-size:14px}
+.customer-assignment-area form>.btn:hover{background:#e84631!important;color:#fff!important}
